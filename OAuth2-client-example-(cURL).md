@@ -7,11 +7,13 @@ Then create the `login.php` file, which will be used to login and get the tokens
 session_start();
 
 $provider = [
-    'clientId'     => 'example',
-    'clientSecret' => 'example',
-    'redirectUri'  => 'https://www.example.com/login.php',
-    'host'         => 'https://www.orbitrondev.org/oauth',
-    'scopes'       => 'user:id user:username',
+    'clientId'                => 'example',
+    'clientSecret'            => 'example',
+    'redirectUri'             => 'https://www.example.com/login.php',
+    'urlAuthorize'            => 'https://account.orbitrondev.org/oauth/authorize',
+    'urlAccessToken'          => 'https://account.orbitrondev.org/oauth/token',
+    'urlResourceOwnerDetails' => 'https://account.orbitrondev.org/oauth/resource',
+    'scopes'                  => 'user:id user:username',
 ];
 
 if (!empty($_GET['error'])) {
@@ -31,7 +33,7 @@ if (!empty($_GET['error'])) {
     // Fetch the authorization URL from the provider; this returns the
     // urlAuthorize option and generates and applies any necessary parameters
     // (e.g. state).
-    $authorizationUrl = $provider['host'].'/authorize?client_id='.$provider['clientId'].'&response_type=code&redirect_uri='.$provider['redirectUri'].'&state='.$_SESSION['oauth2state'].'&scope='.$provider['scopes'];
+    $authorizationUrl = $provider['urlAuthorize'].'?client_id='.$provider['clientId'].'&response_type=code&redirect_uri='.$provider['redirectUri'].'&state='.$_SESSION['oauth2state'].'&scope='.$provider['scopes'];
 
     // Redirect the user to the authorization URL.
     header('Location: '.$authorizationUrl);
@@ -48,7 +50,7 @@ if (!empty($_GET['error'])) {
 
 } else {
     // Try to get an access token using the authorization code grant.
-    $ch = curl_init($provider['host'].'/token');
+    $ch = curl_init($provider['urlAccessToken']);
     curl_setopt($ch, CURLOPT_POST, 1);
     curl_setopt($ch, CURLOPT_POSTFIELDS, 'grant_type=authorization_code&code='.$_GET['code'].'&client_id='.$provider['clientId'].'&client_secret='.$provider['clientSecret'].'&redirect_uri='.$provider['redirectUri']);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -74,17 +76,19 @@ And finally the `resource.php` file
 <?php
 
 $provider = [
-    'clientId'     => 'example',
-    'clientSecret' => 'example',
-    'redirectUri'  => 'https://www.example.com/login.php',
-    'host'         => 'https://www.orbitrondev.org/oauth',
-    'scopes'       => 'user:id user:username',
+    'clientId'                => 'example',
+    'clientSecret'            => 'example',
+    'redirectUri'             => 'https://www.example.com/login.php',
+    'urlAuthorize'            => 'https://account.orbitrondev.org/oauth/authorize',
+    'urlAccessToken'          => 'https://account.orbitrondev.org/oauth/token',
+    'urlResourceOwnerDetails' => 'https://account.orbitrondev.org/oauth/resource',
+    'scopes'                  => 'user:id user:username',
 ];
 
 $accessToken = json_decode(file_get_contents('data.txt'), true);
 
 if ($accessToken['expires'] < time()) {
-    $ch = curl_init($provider['host'].'/token');
+    $ch = curl_init($provider['urlAccessToken']);
     curl_setopt($ch, CURLOPT_POST, 1);
     curl_setopt($ch, CURLOPT_POSTFIELDS, 'grant_type=refresh_token&refresh_token='.$accessToken['refresh_token'].'&client_id='.$provider['clientId'].'&client_secret='.$provider['clientSecret'].'&redirect_uri='.$provider['redirectUri']);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -109,7 +113,7 @@ echo 'Refresh token: '.$accessToken['refresh_token']."\n";
 echo 'Expires at:    '.$accessToken['expires']."\n";
 echo 'Token is '.($accessToken['expires'] < time() ? 'expired' : 'not expired')."\n\n";
 
-$ch = curl_init($provider['host'].'/resource');
+$ch = curl_init($provider['urlResourceOwnerDetails']);
 curl_setopt($ch, CURLOPT_POST, 1);
 curl_setopt($ch, CURLOPT_POSTFIELDS, 'access_token='.$accessToken['access_token'].'&scope='.$provider['scopes']);
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
