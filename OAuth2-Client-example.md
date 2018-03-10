@@ -46,7 +46,9 @@ if (!empty($_GET['error'])) {
 
     // State is invalid, possible CSRF attack in progress
     unset($_SESSION['oauth2state']);
-    exit('Invalid state');
+    echo 'Invalid state';
+    echo '<a href="login.php">Try again!</a>';
+    exit;
 
 } else {
     try {
