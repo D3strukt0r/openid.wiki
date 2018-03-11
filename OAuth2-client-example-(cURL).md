@@ -33,7 +33,13 @@ if (!empty($_GET['error'])) {
     // Fetch the authorization URL from the provider; this returns the
     // urlAuthorize option and generates and applies any necessary parameters
     // (e.g. state).
-    $authorizationUrl = $provider['urlAuthorize'].'?client_id='.$provider['clientId'].'&response_type=code&redirect_uri='.$provider['redirectUri'].'&state='.$_SESSION['oauth2state'].'&scope='.$provider['scopes'];
+    $authorizationUrl = $provider['urlAuthorize'].'?'.http_build_query([
+            'client_id'     => $provider['clientId'],
+            'response_type' => 'code',
+            'redirect_uri'  => $provider['redirectUri'],
+            'state'         => $_SESSION['oauth2state'],
+            'scope'         => $provider['scopes'],
+        ]);
 
     // Redirect the user to the authorization URL.
     header('Location: '.$authorizationUrl);
@@ -52,7 +58,13 @@ if (!empty($_GET['error'])) {
     // Try to get an access token using the authorization code grant.
     $ch = curl_init($provider['urlAccessToken']);
     curl_setopt($ch, CURLOPT_POST, 1);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, 'grant_type=authorization_code&code='.$_GET['code'].'&client_id='.$provider['clientId'].'&client_secret='.$provider['clientSecret'].'&redirect_uri='.$provider['redirectUri']);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, [
+        'grant_type'    => 'authorization_code',
+        'code'          => $_GET['code'],
+        'client_id'     => $provider['clientId'],
+        'client_secret' => $provider['clientSecret'],
+        'redirect_uri'  => $provider['redirectUri'],
+    ]);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     $accessToken = json_decode(curl_exec($ch), true);
     curl_close($ch);
@@ -90,7 +102,13 @@ $accessToken = json_decode(file_get_contents('data.txt'), true);
 if ($accessToken['expires'] < time()) {
     $ch = curl_init($provider['urlAccessToken']);
     curl_setopt($ch, CURLOPT_POST, 1);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, 'grant_type=refresh_token&refresh_token='.$accessToken['refresh_token'].'&client_id='.$provider['clientId'].'&client_secret='.$provider['clientSecret'].'&redirect_uri='.$provider['redirectUri']);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, [
+        'grant_type'    => 'refresh_token',
+        'refresh_token' => $accessToken['refresh_token'],
+        'client_id'     => $provider['clientId'],
+        'client_secret' => $provider['clientSecret'],
+        'redirect_uri'  => $provider['redirectUri'],
+    ]);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     $accessToken = json_decode(curl_exec($ch), true);
     curl_close($ch);
