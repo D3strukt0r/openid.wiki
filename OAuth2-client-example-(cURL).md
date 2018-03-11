@@ -100,6 +100,8 @@ if ($accessToken['expires'] < time()) {
         echo '<a href="login.php">Try again!</a>';
         exit;
     }
+    
+    $accessToken['expires'] = time() + $accessToken['expires_in'];
 
     // Purge old access token and store new access token to your data store.
     file_put_contents('data.txt', json_encode($accessToken));
